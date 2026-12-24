@@ -9,7 +9,7 @@ Agent skills and plugins for <a href="https://orcacd.dev">OrcaCD</a><br><br>
 
 This repository teaches AI coding agents how to work with OrcaCD. It contains [Agent Skills](https://agentskills.io) (`SKILL.md`) that cover how OrcaCD expects a repository and its compose files to look, and what to do when a deploy fails. The skills are packaged as a plugin for Claude Code and Codex, and the `SKILL.md` files also work in any other agent that supports the format.
 
-The plugin also connects your agent to the MCP server of your OrcaCD Hub, so it can read the status and errors of your applications and deploy them after showing you a preview.
+The plugin also connects your agent to the MCP server of your OrcaCD Hub, so it can read the status, errors and logs of your applications, and deploy, configure or roll them back if you allow it.
 
 > [!WARNING]
 > OrcaCD is in early development and not yet production-ready. Expect breaking changes. The skills always target the latest OrcaCD release.
@@ -50,10 +50,10 @@ To use the MCP server, add `https://<your-hub>/api/v1/mcp` as a remote (streamab
 
 | Skill | Description | Requires |
 | ----- | ----------- | -------- |
-| [writing-compose-files](skills/writing-compose-files/SKILL.md) | Repository layout and compose files that pass the agent's checks | OrcaCD ≥ 0.6.0 |
-| [fixing-failed-deploys](skills/fixing-failed-deploys/SKILL.md) | From a failed or unhealthy application to the cause and the fix, using the MCP server when connected | OrcaCD ≥ 0.6.0 |
-| [setting-up-orcacd](skills/setting-up-orcacd/SKILL.md) | Install the Hub and an agent, connect a repository and the MCP server | OrcaCD ≥ 0.6.0 |
-| [migrating-to-orcacd](skills/migrating-to-orcacd/SKILL.md) | Move manual `docker compose` stacks, Portainer stacks and Watchtower to OrcaCD without losing data | OrcaCD ≥ 0.6.0 |
+| [writing-compose-files](skills/writing-compose-files/SKILL.md) | Repository layout and compose files that pass the agent's checks | OrcaCD ≥ 0.7.0 |
+| [fixing-failed-deploys](skills/fixing-failed-deploys/SKILL.md) | From a failed or unhealthy application to the cause and the fix, using the MCP server when connected | OrcaCD ≥ 0.7.0 |
+| [setting-up-orcacd](skills/setting-up-orcacd/SKILL.md) | Install the Hub and an agent, connect a repository and the MCP server | OrcaCD ≥ 0.7.0 |
+| [migrating-to-orcacd](skills/migrating-to-orcacd/SKILL.md) | Move manual `docker compose` stacks, Portainer stacks and Watchtower to OrcaCD without losing data | OrcaCD ≥ 0.7.0 |
 
 ## MCP server
 
@@ -61,11 +61,24 @@ The Hub serves an MCP server at `/api/v1/mcp` with these tools:
 
 | Tool | Scope |
 | ---- | ----- |
-| `list_applications`, `get_application` | `application:read` |
+| `list_applications`, `get_application`, `list_application_events`, `get_application_health`, `list_deployments`, `list_containers`, `get_container_stats`, `list_image_updates`, `list_env` | `application:read` |
+| `get_container_logs`, `inspect_container` | `application:inspect` |
+| `preview_deploy`, `deploy_application`, `run_service_action`, `get_operation` | `application:deploy` |
+| `preview_env_update`, `update_env` | `application:update` and `application:deploy` |
+| `rollback_application`, `resume_auto_sync` | `application:rollback` |
+| `pull_images` | `application:pull_images` |
 | `list_agents` | `agent:read` |
-| `preview_deploy`, `deploy_application` | `application:deploy` |
+| `get_agent_logs` | `agent:inspect` |
+| `list_repositories`, `list_repository_branches`, `list_repository_files` | `repository:read` |
+| `sync_repository` | `repository:sync` and `application:deploy` |
+| `list_notifications` | `notification:read` |
+| `preview_notification_template`, `test_notification`, `update_notification_templates` | `notification:update` |
 
-You choose the scopes when you log in. A deploy always needs a preview first, so the agent can't deploy something you haven't seen. Connections show up under **Settings → API Tokens** in OrcaCD, where you can revoke them. Set `DISABLE_MCP=true` on the Hub to turn the MCP server off.
+You choose the scopes when you log in. To get tools that were added later, revoke the connection and log in again. `deploy_application` and `update_env` only accept a preview made before. The other changing tools have no such check: the agent is told to ask you first, and most clients ask for confirmation. Leave out the scopes you don't want an agent to use.
+
+Logs can contain secrets, and everything a tool returns is sent to your AI provider. The values of secret environment variables are never returned.
+
+Connections show up under **Settings → API Tokens** in OrcaCD, where you can revoke them. Set `DISABLE_MCP=true` on the Hub to turn the MCP server off.
 
 ## Privacy
 

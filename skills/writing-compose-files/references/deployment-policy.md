@@ -63,6 +63,5 @@ The agent also reports warnings under **Compose configuration warnings** on the 
 | --- | --- |
 | `missing_restart_policy` | A service has no `restart` policy |
 | `database_without_volume` | A database image has no volume for its data |
-| `floating_image_reference` | An image has no tag or uses `latest` |
 | `privileged_container`, `host_network`, `host_namespace` | Rejected by the policy, see above |
 | `invalid_compose`, `unsupported_compose_feature` | The file can't be loaded, see above |

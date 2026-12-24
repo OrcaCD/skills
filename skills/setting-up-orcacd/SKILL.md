@@ -5,7 +5,7 @@ description: Install and configure OrcaCD, the GitOps tool for Docker Compose. U
 
 # Setting up OrcaCD
 
-Requires OrcaCD ≥ 0.6.0.
+Requires OrcaCD ≥ 0.7.0.
 
 OrcaCD has two parts: the **Hub** (web UI, API, state) and an **Agent** on every Docker host that deploys the applications. Both can run on the same machine. Walk the user through these steps and link to the docs for details. Don't invent settings: the docs at <https://orcacd.dev/llms.txt> list every page.
 
@@ -48,7 +48,7 @@ Recommend enabling **Require signed commits** in the repository's **Signing** se
 
 ## 5. Create an application
 
-Go to **Applications → New Application** and pick the agent, repository, branch and compose file. OrcaCD deploys it right away. For writing the compose file, use the `writing-compose-files` skill.
+Go to **Applications → New Application** and pick the agent, repository, branch and compose file. If the compose file mounts config files from the repository, select them under **Additional files** ([guide](https://orcacd.dev/docs/guides/additional-files)). OrcaCD deploys it right away. For writing the compose file, use the `writing-compose-files` skill.
 
 Afterwards, in the application's settings:
 
@@ -58,7 +58,7 @@ Afterwards, in the application's settings:
 
 ## 6. Connect your AI agent to OrcaCD
 
-The Hub has an MCP server at `https://<hub>/api/v1/mcp`. It lets an AI agent list applications and agents, read deploy errors and deploy after showing a preview. It's on by default; `DISABLE_MCP=true` on the Hub turns it off.
+The Hub has an MCP server at `https://<hub>/api/v1/mcp`. It lets an AI agent find out why a deploy failed or an application is unhealthy, deploy after showing a preview, and change settings like environment variables if the user allows it. It's on by default; `DISABLE_MCP=true` on the Hub turns it off.
 
 - **Claude Code with the OrcaCD plugin**: run `/plugin configure orcacd@orcacd`, enter the Hub URL, then run `/mcp` and authenticate the `orcacd` server.
 - **Codex**: `codex mcp add orcacd --url https://<hub>/api/v1/mcp`. It opens the login in the browser. Later, `codex mcp login orcacd` logs in again.
@@ -68,9 +68,20 @@ The client opens OrcaCD in the browser, the user logs in and picks the permissio
 
 | Scope | Allows |
 | --- | --- |
-| `application:read` | List applications, read their compose file, status and errors |
+| `application:read` | List applications, read their compose file, status, errors, containers and environment variables (without secret values) |
+| `application:inspect` | Read container logs and `docker inspect` output |
+| `application:deploy` | Preview and deploy applications, start, restart and stop services |
+| `application:update` | Change environment variables, together with `application:deploy` |
+| `application:rollback` | Roll back applications and resume auto-sync |
+| `application:pull_images` | Pull newer images |
 | `agent:read` | List agents and their status |
-| `application:deploy` | Preview and deploy applications |
+| `agent:inspect` | Read agent logs |
+| `repository:read` | List repositories, their branches and files |
+| `repository:sync` | Fetch new commits, together with `application:deploy` |
+| `notification:read` | List notifications and their message templates |
+| `notification:update` | Preview, test and save message templates |
+
+All scopes the user may grant are preselected. The `read` and `inspect` ones are enough to find problems, so suggest unticking the others if the agent shouldn't change anything. To change the scopes later, or to get tools that an update added, revoke the connection and log in again.
 
 The connection shows up under **Settings → API Tokens**, where the user can revoke it. Clients without OAuth can send an API token from that page as `Authorization: Bearer <token>` instead.
 

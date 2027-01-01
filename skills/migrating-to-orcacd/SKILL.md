@@ -5,7 +5,7 @@ description: Move existing Docker Compose deployments to OrcaCD, the GitOps tool
 
 # Migrating to OrcaCD
 
-Requires OrcaCD ≥ 0.6.0.
+Requires OrcaCD ≥ 0.7.0.
 
 Migrate one stack at a time. Each stack becomes an OrcaCD application with its compose file in a Git repository. The goal is that the containers move to OrcaCD while the data stays where it is.
 
@@ -26,7 +26,7 @@ Put the file in the repository, e.g. `apps/<name>/compose.yaml`, and adapt it wi
 
 - **Secrets**: replace inline values with `env_file: .env`. Never commit the values. The user imports them later.
 - **Relative bind mounts**: OrcaCD resolves `./data` in the application's directory on the agent, not where the stack ran before. Change data mounts to the absolute host path the data is in today, e.g. `/srv/nextcloud/data`. If the agent has `RESTRICT_VOLUMES_TO_DEPLOYMENTS_DIR=true`, move the data into the application's directory instead.
-- **Config files from the stack directory**: inline them with `configs` and `content`. They don't reach the agent otherwise.
+- **Config files from the stack directory**: commit them next to the compose file and keep the relative mounts. The user has to select them under **Additional files** when creating the application, or they don't reach the agent ([guide](https://orcacd.dev/docs/guides/additional-files)). Leave out files with secrets.
 - **`build:`**: OrcaCD doesn't build images. Build and push them in CI first.
 - **Watchtower**: remove the Watchtower service and its labels (`com.centurylinklabs.watchtower.*`).
 
@@ -43,7 +43,7 @@ Do this for one stack at a time and tell the user that the application is down b
 1. Stop the old stack and keep its data:
    - Manual: `docker compose -p <project> down`. Never add `-v`, it deletes the volumes.
    - Portainer: **Stop** the stack (don't delete it yet, so you can go back).
-2. In OrcaCD, create the application. Choose a name that gives the same project name: OrcaCD lowercases the name and replaces characters other than `a-z`, `0-9` and `_` with `-`. Then the existing named volumes `<project>_<volume>` are used again. A different project name starts with empty volumes.
+2. In OrcaCD, create the application and select its config files under **Additional files**. Choose a name that gives the same project name: OrcaCD lowercases the name and replaces characters other than `a-z`, `0-9` and `_` with `-`. Then the existing named volumes `<project>_<volume>` are used again. A different project name starts with empty volumes.
 3. The first deploy creates the env file empty. In the application's **Settings → Environment Variables**, click **Import** and paste the old `.env`. Untick **Secret** for entries that aren't secret, click **Add to changes** and then **Save & redeploy**.
 4. Check that the application is `Synced` and `Healthy`, and that the data is there.
 
